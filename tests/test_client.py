@@ -1243,7 +1243,7 @@ class NaverClientTest(unittest.TestCase):
         ) -> Mapping[str, Any]:
             nonlocal calls
             calls += 1
-            raise NaverRateLimitError("Daily quota exceeded")
+            raise NaverRateLimitError("Too many requests", retryable=speed_limit)
 
         client = NaverClient(
             self.config,
@@ -1252,11 +1252,15 @@ class NaverClientTest(unittest.TestCase):
             max_retries=3,
         )
 
-        with self.assertRaises(NaverRateLimitError):
-            client.search_blog(BlogSearchRequest(query="네이버"))
-
-        self.assertEqual(calls, 1)
-        self.assertEqual(sleeps, [])
+        # A speed limit is marked retryable for the caller, but retrying here would add to the load.
+        for speed_limit in (False, True):
+            with self.subTest(speed_limit=speed_limit):
+                calls = 0
+                with self.assertRaises(NaverRateLimitError) as context:
+                    client.search_blog(BlogSearchRequest(query="네이버"))
+                self.assertEqual(context.exception.is_retryable, speed_limit)
+                self.assertEqual(calls, 1)
+                self.assertEqual(sleeps, [])
         error = NaverRateLimitError("Daily quota exceeded")
         self.assertFalse(error.is_retryable)
         self.assertFalse(error.to_dict()["error"]["retryable"])
