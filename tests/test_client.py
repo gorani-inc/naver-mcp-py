@@ -423,6 +423,7 @@ class NaverClientTest(unittest.TestCase):
                 for over_limit in ({"display": 101}, {"start": 1001}):
                     with self.assertRaises(ValidationError):
                         request_type(**arguments, **over_limit)
+        self.assertEqual(self.transport.calls, [])
 
     def test_only_a_confirmed_speed_limit_is_retryable(self) -> None:
         cases = [
