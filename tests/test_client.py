@@ -31,6 +31,7 @@ from naver_mcp.errors import (
 )
 from naver_mcp.models import (
     BlogSearchRequest,
+    BookAdvancedSearchRequest,
     BookSearchRequest,
     CafeArticleSearchRequest,
     DataLabCategoryGroup,
@@ -41,12 +42,14 @@ from naver_mcp.models import (
     DataLabShoppingKeywordDetailRequest,
     DataLabShoppingKeywordGroup,
     DataLabShoppingKeywordTrendsRequest,
+    DocSearchRequest,
     EncycSearchRequest,
     ImageSearchRequest,
     KinSearchRequest,
     LocalSearchRequest,
     NewsSearchRequest,
     QueryOnlyRequest,
+    ShopSearchRequest,
     WebSearchRequest,
 )
 
@@ -405,6 +408,40 @@ class NaverClientTest(unittest.TestCase):
             self.client.search_book(BookSearchRequest(query="파이썬"))
 
         self.assertEqual(self.transport.calls, [])
+
+    def test_retired_searches_report_the_retirement_for_old_arguments(self) -> None:
+        searches = [
+            (self.client.search_book, BookSearchRequest, {"query": "파이썬", "sort": "date"}),
+            (self.client.search_book_advanced, BookAdvancedSearchRequest, {"title": "파이썬", "sort": "date"}),
+            (self.client.search_shop, ShopSearchRequest, {"query": "파이썬", "sort": "date"}),
+            (self.client.search_doc, DocSearchRequest, {"query": "파이썬"}),
+        ]
+        for search, request_type, arguments in searches:
+            with self.subTest(request=request_type.__name__):
+                with self.assertRaises(NaverServiceUnavailableError):
+                    search(request_type(display=100, start=1000, **arguments))
+                for over_limit in ({"display": 101}, {"start": 1001}):
+                    with self.assertRaises(ValidationError):
+                        request_type(**arguments, **over_limit)
+
+    def test_only_a_confirmed_speed_limit_is_retryable(self) -> None:
+        cases = [
+            ('{"error":{"errorCode":"410","message":"Throttle Limited"}}', True),
+            ('{"error":{"errorCode":"420","message":"Rate Limited"}}', True),
+            ('{"error":{"errorCode":420,"message":"Rate Limited"}}', True),
+            ('{"error":{"errorCode":"400","message":"Quota Exceeded"}}', False),
+            ('{"error":{"message":"Too Many Requests"}}', False),
+            ('{"error":"Too Many Requests"}', False),
+            ('{"errorCode":"420"}', False),
+            ("[]", False),
+            ("Too Many Requests", False),
+            ("", False),
+        ]
+        for body, retryable in cases:
+            with self.subTest(body=body):
+                with self.assertRaises(NaverRateLimitError) as context:
+                    self.client._raise_for_http_error(429, body)
+                self.assertEqual(context.exception.is_retryable, retryable)
 
     def test_api_hub_gateway_error_message_is_extracted(self) -> None:
         with self.assertRaises(NaverAuthError) as context:

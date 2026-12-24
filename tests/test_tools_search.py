@@ -510,10 +510,6 @@ class SearchToolsTest(unittest.TestCase):
             with self.subTest(tool=tool, **arguments), self.assertRaises(ValidationError):
                 getattr(self.tools, tool)(query="네이버", **arguments)
 
-    def test_retired_book_search_still_reports_the_retirement_for_old_arguments(self) -> None:
-        with self.assertRaises(NaverServiceUnavailableError):
-            self.tools.search_book(query="네이버", sort="date")
-
     def test_search_naver_auto_can_still_find_news(self) -> None:
         result = self.tools.search_naver_auto(query="판교 스타트업 뉴스", display=5)
 

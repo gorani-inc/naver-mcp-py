@@ -687,8 +687,11 @@ Recommended codes:
 - `NAVER_SERVICE_UNAVAILABLE`
 - `VALIDATION_ERROR`
 
-`NAVER_RATE_LIMIT` represents the API HUB daily quota response and returns
-`retryable: false`. `NAVER_TIMEOUT` and temporary 5xx `NAVER_API_ERROR`
+`NAVER_RATE_LIMIT` represents every HTTP 429 response. It returns
+`retryable: true` only when the gateway `errorCode` is 410 or 420 (request speed
+exceeded; wait at least one second). A used-up quota (400) and responses without a
+known code return `retryable: false`. The server never retries either by itself.
+`NAVER_TIMEOUT` and temporary 5xx `NAVER_API_ERROR`
 responses may return `retryable: true`.
 
 `meta.request_id` is a 32-character hexadecimal correlation ID generated for

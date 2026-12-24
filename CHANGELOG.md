@@ -8,6 +8,9 @@ All notable changes to this project are documented in this file.
 
 - Matched the Naver Search API limits that take effect on 2027-01-25 16:00 KST: `display` is at most 20 and `start` at most 181 (local search stays at 5 and 1).
 - Search tools no longer accept `sort=date`, which Naver removes on the same day. News in `search_naver_auto` is now ordered by relevance instead of date.
+- Request models for the retired book, shopping, and professional document searches still accept their old arguments, so library callers get `NAVER_SERVICE_UNAVAILABLE` rather than `VALIDATION_ERROR`.
+- `NAVER_RATE_LIMIT` is now `retryable: true` when Naver reports that only the request speed was exceeded.
+- Search tool descriptions now state the accepted `display`, `start`, and `sort` values.
 
 ## [0.2.1.0] - 2026-08-09
 
