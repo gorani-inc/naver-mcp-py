@@ -285,7 +285,8 @@ class ImageSearchRequest(SortableSearchRequest):
 
 @dataclass(frozen=True)
 class BookSearchRequest(SortableSearchRequest):
-    pass
+    # Retired upstream. Old arguments must still reach the service-unavailable error.
+    allowed_sorts: tuple[str, ...] = field(default=("sim", "date"), init=False)
 
 
 @dataclass(frozen=True)

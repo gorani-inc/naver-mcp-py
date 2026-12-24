@@ -500,18 +500,19 @@ class SearchToolsTest(unittest.TestCase):
             self.tools.search_local(query="판교 맛집", start=2)
 
     def test_search_follows_the_limits_of_2027_01_25(self) -> None:
-        self.tools.search_blog(query="네이버", display=20, start=181)
-        for call in (
-            lambda: self.tools.search_blog(query="네이버", display=21),
-            lambda: self.tools.search_blog(query="네이버", start=182),
-            lambda: self.tools.search_blog(query="네이버", sort="date"),
-            lambda: self.tools.search_news(query="네이버", sort="date"),
-            lambda: self.tools.search_cafearticle(query="네이버", sort="date"),
-            lambda: self.tools.search_image(query="네이버", sort="date"),
-            lambda: self.tools.search_kin(query="네이버", sort="date"),
-        ):
-            with self.assertRaises(ValidationError):
-                call()
+        meta = self.tools.search_blog(query="네이버", display=20, start=181)["meta"]
+        self.assertEqual((meta["display"], meta["start"]), (20, 181))
+        cases = [("search_blog", {"display": 21}), ("search_blog", {"start": 182})] + [
+            (tool, {"sort": "date"})
+            for tool in ("search_blog", "search_news", "search_cafearticle", "search_image", "search_kin")
+        ]
+        for tool, arguments in cases:
+            with self.subTest(tool=tool, **arguments), self.assertRaises(ValidationError):
+                getattr(self.tools, tool)(query="네이버", **arguments)
+
+    def test_retired_book_search_still_reports_the_retirement_for_old_arguments(self) -> None:
+        with self.assertRaises(NaverServiceUnavailableError):
+            self.tools.search_book(query="네이버", sort="date")
 
     def test_search_naver_auto_can_still_find_news(self) -> None:
         result = self.tools.search_naver_auto(query="판교 스타트업 뉴스", display=5)
