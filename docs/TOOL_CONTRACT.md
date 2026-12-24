@@ -159,7 +159,7 @@ Input:
 
 Notes:
 
-- `sort` supports `sim` and `date`
+- `sort` supports `sim`
 
 ### `search_web`
 
@@ -182,13 +182,13 @@ Input:
   "query": "pangyo startup news",
   "display": 5,
   "start": 1,
-  "sort": "date"
+  "sort": "sim"
 }
 ```
 
 Notes:
 
-- `sort` supports `sim` and `date`
+- `sort` supports `sim`
 
 ### `search_cafearticle`
 
@@ -205,7 +205,7 @@ Input:
 
 Notes:
 
-- `sort` supports `sim` and `date`
+- `sort` supports `sim`
 
 ### `search_image`
 
@@ -223,7 +223,7 @@ Input:
 
 Notes:
 
-- `sort` supports `sim` and `date`
+- `sort` supports `sim`
 - `filter` supports `all`, `large`, `medium`, `small`
 
 ### `search_book`
@@ -261,7 +261,7 @@ Input:
 
 Notes:
 
-- `sort` supports `sim`, `date`, and `point`
+- `sort` supports `sim` and `point`
 
 ### `search_shop`
 
@@ -641,8 +641,9 @@ Input:
 ## Validation Rules
 
 - `query` must not be empty for search tools unless the tool explicitly allows an empty `query` field
-- `display` must be between `1` and `100`
-- `start` must be between `1` and `1000`
+- `display` must be between `1` and `20`
+- `start` must be between `1` and `181`
+- `sort=date` is not accepted: Naver removes it on 2027-01-25, and caps `total` at `200` from the same day
 - `search_local.display` must be between `1` and `5`
 - `search_local.start` must be `1`
 - `search_image.filter` must be one of `all`, `large`, `medium`, `small`
@@ -686,8 +687,11 @@ Recommended codes:
 - `NAVER_SERVICE_UNAVAILABLE`
 - `VALIDATION_ERROR`
 
-`NAVER_RATE_LIMIT` represents the API HUB daily quota response and returns
-`retryable: false`. `NAVER_TIMEOUT` and temporary 5xx `NAVER_API_ERROR`
+`NAVER_RATE_LIMIT` represents every HTTP 429 response. It returns
+`retryable: true` only when the gateway `errorCode` is 410 or 420 (request speed
+exceeded; wait at least one second). A used-up quota (400) and responses without a
+known code return `retryable: false`. The server never retries either by itself.
+`NAVER_TIMEOUT` and temporary 5xx `NAVER_API_ERROR`
 responses may return `retryable: true`.
 
 `meta.request_id` is a 32-character hexadecimal correlation ID generated for

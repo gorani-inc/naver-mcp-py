@@ -2,11 +2,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime
+from typing import ClassVar
 
 from .errors import ValidationError
 
-MAX_DISPLAY = 100
-MAX_START = 1000
+# Naver rejects larger values, and sort=date, from 2027-01-25 16:00 KST.
+MAX_DISPLAY = 20
+MAX_START = 181
+# Retired searches keep the old limits so old arguments still reach the service-unavailable error.
+RETIRED_MAX_DISPLAY = 100
+RETIRED_MAX_START = 1000
 VALID_TIME_UNITS = {"date", "week", "month"}
 VALID_DEVICE_FILTERS = {"", "pc", "mo"}
 VALID_GENDERS = {"", "m", "f"}
@@ -33,19 +38,19 @@ def _validate_query(query: str) -> str:
     return _validate_non_empty(query, "query")
 
 
-def _validate_display(display: int) -> int:
+def _validate_display(display: int, maximum: int) -> int:
     if isinstance(display, bool) or not isinstance(display, int):
         raise ValidationError("display must be an integer")
-    if not 1 <= display <= MAX_DISPLAY:
-        raise ValidationError("display must be between 1 and 100")
+    if not 1 <= display <= maximum:
+        raise ValidationError(f"display must be between 1 and {maximum}")
     return display
 
 
-def _validate_start(start: int) -> int:
+def _validate_start(start: int, maximum: int) -> int:
     if isinstance(start, bool) or not isinstance(start, int):
         raise ValidationError("start must be an integer")
-    if not 1 <= start <= MAX_START:
-        raise ValidationError("start must be between 1 and 1000")
+    if not 1 <= start <= maximum:
+        raise ValidationError(f"start must be between 1 and {maximum}")
     return start
 
 
@@ -195,14 +200,17 @@ def _validate_shop_exclude(value: str) -> str:
 
 @dataclass(frozen=True)
 class BaseSearchRequest:
+    max_display: ClassVar[int] = MAX_DISPLAY
+    max_start: ClassVar[int] = MAX_START
+
     query: str
     display: int = 5
     start: int = 1
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "query", _validate_query(self.query))
-        object.__setattr__(self, "display", _validate_display(self.display))
-        object.__setattr__(self, "start", _validate_start(self.start))
+        object.__setattr__(self, "display", _validate_display(self.display, self.max_display))
+        object.__setattr__(self, "start", _validate_start(self.start, self.max_start))
 
     def to_params(self) -> dict[str, object]:
         return {
@@ -215,7 +223,7 @@ class BaseSearchRequest:
 @dataclass(frozen=True)
 class SortableSearchRequest(BaseSearchRequest):
     sort: str = "sim"
-    allowed_sorts: tuple[str, ...] = field(default=("sim", "date"), init=False)
+    allowed_sorts: tuple[str, ...] = field(default=("sim",), init=False)
 
     def __post_init__(self) -> None:
         super().__post_init__()
@@ -284,7 +292,10 @@ class ImageSearchRequest(SortableSearchRequest):
 
 @dataclass(frozen=True)
 class BookSearchRequest(SortableSearchRequest):
-    pass
+    max_display: ClassVar[int] = RETIRED_MAX_DISPLAY
+    max_start: ClassVar[int] = RETIRED_MAX_START
+
+    allowed_sorts: tuple[str, ...] = field(default=("sim", "date"), init=False)
 
 
 @dataclass(frozen=True)
@@ -295,11 +306,14 @@ class EncycSearchRequest(BaseSearchRequest):
 @dataclass(frozen=True)
 class KinSearchRequest(SortableSearchRequest):
     sort: str = "sim"
-    allowed_sorts: tuple[str, ...] = field(default=("sim", "date", "point"), init=False)
+    allowed_sorts: tuple[str, ...] = field(default=("sim", "point"), init=False)
 
 
 @dataclass(frozen=True)
 class ShopSearchRequest(SortableSearchRequest):
+    max_display: ClassVar[int] = RETIRED_MAX_DISPLAY
+    max_start: ClassVar[int] = RETIRED_MAX_START
+
     sort: str = "sim"
     allowed_sorts: tuple[str, ...] = field(default=("asc", "date", "dsc", "sim"), init=False)
     filter: str = ""
@@ -321,7 +335,8 @@ class ShopSearchRequest(SortableSearchRequest):
 
 @dataclass(frozen=True)
 class DocSearchRequest(BaseSearchRequest):
-    pass
+    max_display: ClassVar[int] = RETIRED_MAX_DISPLAY
+    max_start: ClassVar[int] = RETIRED_MAX_START
 
 
 @dataclass(frozen=True)
@@ -343,8 +358,8 @@ class BookAdvancedSearchRequest:
         object.__setattr__(self, "query", normalized_query or normalized_title or normalized_isbn)
         object.__setattr__(self, "title", normalized_title)
         object.__setattr__(self, "isbn", normalized_isbn)
-        object.__setattr__(self, "display", _validate_display(self.display))
-        object.__setattr__(self, "start", _validate_start(self.start))
+        object.__setattr__(self, "display", _validate_display(self.display, RETIRED_MAX_DISPLAY))
+        object.__setattr__(self, "start", _validate_start(self.start, RETIRED_MAX_START))
         object.__setattr__(self, "sort", _validate_sort(self.sort, {"sim", "date"}))
 
     def to_params(self) -> dict[str, object]:

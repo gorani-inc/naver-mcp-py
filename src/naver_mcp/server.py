@@ -99,6 +99,7 @@ def create_server(config: Optional[NaverMCPConfig] = None) -> Any:
         start: int = 1,
         sort: str = "random",
     ) -> dict[str, Any]:
+        """지역 검색. display는 1~5, start는 1만 됩니다. sort는 random(정확도순) 또는 comment(리뷰순)입니다."""
         return search_tools.search_local(query=query, display=display, start=start, sort=sort)
 
     @server.tool()
@@ -108,6 +109,7 @@ def create_server(config: Optional[NaverMCPConfig] = None) -> Any:
         start: int = 1,
         sort: str = "sim",
     ) -> dict[str, Any]:
+        """블로그 검색. display는 1~20, start는 1~181입니다. sort는 sim(정확도순)만 됩니다."""
         return search_tools.search_blog(query=query, display=display, start=start, sort=sort)
 
     @server.tool()
@@ -116,6 +118,7 @@ def create_server(config: Optional[NaverMCPConfig] = None) -> Any:
         display: int = 5,
         start: int = 1,
     ) -> dict[str, Any]:
+        """웹문서 검색. display는 1~20, start는 1~181입니다."""
         return search_tools.search_web(query=query, display=display, start=start)
 
     @server.tool()
@@ -125,6 +128,7 @@ def create_server(config: Optional[NaverMCPConfig] = None) -> Any:
         start: int = 1,
         sort: str = "sim",
     ) -> dict[str, Any]:
+        """뉴스 검색. display는 1~20, start는 1~181입니다. sort는 sim(정확도순)만 됩니다."""
         return search_tools.search_news(query=query, display=display, start=start, sort=sort)
 
     @server.tool()
@@ -134,6 +138,7 @@ def create_server(config: Optional[NaverMCPConfig] = None) -> Any:
         start: int = 1,
         sort: str = "sim",
     ) -> dict[str, Any]:
+        """카페글 검색. display는 1~20, start는 1~181입니다. sort는 sim(정확도순)만 됩니다."""
         return search_tools.search_cafearticle(
             query=query,
             display=display,
@@ -149,6 +154,7 @@ def create_server(config: Optional[NaverMCPConfig] = None) -> Any:
         sort: str = "sim",
         filter: str = "all",
     ) -> dict[str, Any]:
+        """이미지 검색. display는 1~20, start는 1~181입니다. sort는 sim(정확도순)만 됩니다. filter는 all, large, medium, small 중 하나입니다."""
         return search_tools.search_image(
             query=query,
             display=display,
@@ -198,6 +204,7 @@ def create_server(config: Optional[NaverMCPConfig] = None) -> Any:
         display: int = 5,
         start: int = 1,
     ) -> dict[str, Any]:
+        """백과사전 검색. display는 1~20, start는 1~181입니다."""
         return search_tools.search_encyc(query=query, display=display, start=start)
 
     @server.tool()
@@ -207,6 +214,7 @@ def create_server(config: Optional[NaverMCPConfig] = None) -> Any:
         start: int = 1,
         sort: str = "sim",
     ) -> dict[str, Any]:
+        """지식iN 검색. display는 1~20, start는 1~181입니다. sort는 sim(정확도순) 또는 point(평점순)입니다."""
         return search_tools.search_kin(query=query, display=display, start=start, sort=sort)
 
     @server.tool()
@@ -253,6 +261,7 @@ def create_server(config: Optional[NaverMCPConfig] = None) -> Any:
 
     @server.tool()
     def search_naver_auto(query: str, display: int = 5) -> dict[str, Any]:
+        """질의에 맞는 검색 종류를 골라 검색합니다. display는 1~20입니다."""
         return search_tools.search_naver_auto(query=query, display=display)
 
     @server.tool()

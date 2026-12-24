@@ -77,6 +77,9 @@ DATALAB_GROUP_VALUES_BY_ENDPOINT = {
     "shopping/v1/category/keyword/age": {"10", "20", "30", "40", "50", "60"},
 }
 
+# API Gateway 429 codes for request speed. 400 is the usage quota, which a short wait does not restore.
+RATE_LIMIT_ERROR_CODES = {"410", "420"}
+
 
 def _validate_datalab_response_date(value: object, field_name: str) -> str:
     if not isinstance(value, str):
@@ -331,7 +334,7 @@ class NaverClient:
                 )
                 return self._validate_response_payload(endpoint, response)
             except NaverAPIError as exc:
-                # 일시적 5xx만 재시도하고 timeout과 일일 한도 초과는 즉시 반환한다.
+                # 일시적 5xx만 재시도하고 timeout과 호출 한도 초과는 즉시 반환한다.
                 if not exc.is_retryable or attempt >= self._max_retries:
                     raise
                 self._sleep_fn(min(0.2 * (attempt + 1), 1.0))
@@ -573,12 +576,24 @@ class NaverClient:
         if status_code in {401, 403}:
             raise NaverAuthError(message, status_code=status_code)
         if status_code == 429:
-            raise NaverRateLimitError(message, status_code=status_code)
+            raise NaverRateLimitError(
+                message,
+                status_code=status_code,
+                retryable=self._is_speed_limit(body),
+            )
         if status_code == 408:
             raise NaverTimeoutError(message, status_code=status_code)
         if status_code >= 500:
             raise NaverAPIError(message, status_code=status_code, retryable=True)
         raise NaverAPIError(message, status_code=status_code)
+
+    @staticmethod
+    def _is_speed_limit(body: str) -> bool:
+        try:
+            error = json.loads(body)["error"]
+            return str(error["errorCode"]) in RATE_LIMIT_ERROR_CODES
+        except (KeyError, TypeError, ValueError):
+            return False
 
     @staticmethod
     def _extract_error_message(body: str, status_code: int) -> str:
