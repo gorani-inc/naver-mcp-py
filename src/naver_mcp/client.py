@@ -335,6 +335,7 @@ class NaverClient:
                 return self._validate_response_payload(endpoint, response)
             except NaverAPIError as exc:
                 # 일시적 5xx만 재시도하고 timeout과 호출 한도 초과는 즉시 반환한다.
+                # 속도 초과의 retryable은 호출자에게 주는 안내이며 여기서는 재시도하지 않는다.
                 if not exc.is_retryable or attempt >= self._max_retries:
                     raise
                 self._sleep_fn(min(0.2 * (attempt + 1), 1.0))

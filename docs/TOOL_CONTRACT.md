@@ -644,6 +644,7 @@ Input:
 - `display` must be between `1` and `20`
 - `start` must be between `1` and `181`
 - `sort=date` is not accepted: Naver removes it on 2027-01-25, and caps `total` at `200` from the same day
+- the `display`, `start`, and `sort` limits above apply to supported searches; retired book, shopping, and professional document searches return `NAVER_SERVICE_UNAVAILABLE` even when an argument is outside them
 - `search_local.display` must be between `1` and `5`
 - `search_local.start` must be `1`
 - `search_image.filter` must be one of `all`, `large`, `medium`, `small`
