@@ -5,8 +5,9 @@ from datetime import datetime
 
 from .errors import ValidationError
 
-MAX_DISPLAY = 100
-MAX_START = 1000
+# Naver rejects larger values, and sort=date, from 2027-01-25 16:00 KST.
+MAX_DISPLAY = 20
+MAX_START = 181
 VALID_TIME_UNITS = {"date", "week", "month"}
 VALID_DEVICE_FILTERS = {"", "pc", "mo"}
 VALID_GENDERS = {"", "m", "f"}
@@ -37,7 +38,7 @@ def _validate_display(display: int) -> int:
     if isinstance(display, bool) or not isinstance(display, int):
         raise ValidationError("display must be an integer")
     if not 1 <= display <= MAX_DISPLAY:
-        raise ValidationError("display must be between 1 and 100")
+        raise ValidationError(f"display must be between 1 and {MAX_DISPLAY}")
     return display
 
 
@@ -45,7 +46,7 @@ def _validate_start(start: int) -> int:
     if isinstance(start, bool) or not isinstance(start, int):
         raise ValidationError("start must be an integer")
     if not 1 <= start <= MAX_START:
-        raise ValidationError("start must be between 1 and 1000")
+        raise ValidationError(f"start must be between 1 and {MAX_START}")
     return start
 
 
@@ -215,7 +216,7 @@ class BaseSearchRequest:
 @dataclass(frozen=True)
 class SortableSearchRequest(BaseSearchRequest):
     sort: str = "sim"
-    allowed_sorts: tuple[str, ...] = field(default=("sim", "date"), init=False)
+    allowed_sorts: tuple[str, ...] = field(default=("sim",), init=False)
 
     def __post_init__(self) -> None:
         super().__post_init__()
@@ -295,7 +296,7 @@ class EncycSearchRequest(BaseSearchRequest):
 @dataclass(frozen=True)
 class KinSearchRequest(SortableSearchRequest):
     sort: str = "sim"
-    allowed_sorts: tuple[str, ...] = field(default=("sim", "date", "point"), init=False)
+    allowed_sorts: tuple[str, ...] = field(default=("sim", "point"), init=False)
 
 
 @dataclass(frozen=True)

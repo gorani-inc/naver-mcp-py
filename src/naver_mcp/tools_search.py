@@ -510,7 +510,7 @@ class SearchTools:
                         query=query,
                         display=display,
                         start=1,
-                        sort="date",
+                        sort="sim",
                     ),
                 }
             ]

@@ -321,7 +321,7 @@ class SearchToolsTest(unittest.TestCase):
         self.assertEqual(result["items"][0]["published_at"], "2026-03-18T00:00:00+09:00")
 
     def test_search_news_normalizes_originallink_and_pubdate(self) -> None:
-        result = self.tools.search_news(query="판교 스타트업 뉴스", sort="date")
+        result = self.tools.search_news(query="판교 스타트업 뉴스")
 
         self.assertEqual(result["source"], "news")
         self.assertEqual(result["items"][0]["originallink"], "https://news.example.com/article/1")
@@ -498,6 +498,25 @@ class SearchToolsTest(unittest.TestCase):
     def test_search_local_validates_api_hub_start_limit(self) -> None:
         with self.assertRaises(ValidationError):
             self.tools.search_local(query="판교 맛집", start=2)
+
+    def test_search_follows_the_limits_of_2027_01_25(self) -> None:
+        self.tools.search_blog(query="네이버", display=20, start=181)
+        for call in (
+            lambda: self.tools.search_blog(query="네이버", display=21),
+            lambda: self.tools.search_blog(query="네이버", start=182),
+            lambda: self.tools.search_blog(query="네이버", sort="date"),
+            lambda: self.tools.search_news(query="네이버", sort="date"),
+            lambda: self.tools.search_cafearticle(query="네이버", sort="date"),
+            lambda: self.tools.search_image(query="네이버", sort="date"),
+            lambda: self.tools.search_kin(query="네이버", sort="date"),
+        ):
+            with self.assertRaises(ValidationError):
+                call()
+
+    def test_search_naver_auto_can_still_find_news(self) -> None:
+        result = self.tools.search_naver_auto(query="판교 스타트업 뉴스", display=5)
+
+        self.assertEqual([item["source"] for item in result["items"]], ["news"])
 
     def test_search_rejects_non_integer_display_and_start(self) -> None:
         invalid_calls = [
